@@ -105,7 +105,6 @@ docker/
 │
 ├── secrets/                   # Generated secret files (gitignored) + guide
 ├── tests/                     # Integration test suite (tests/integration/)
-├── .github/                   # CI workflows (license & manifest validation)
 ├── .trivy.yml                 # Trivy scan policy (external scanner integration)
 ├── .hadolint.yaml             # Dockerfile linter config
 ├── .dockerignore
@@ -199,7 +198,7 @@ manifests adapt to dev and hardened deployments:
 | Observability | `prom/prometheus:v2.50.0`, `grafana/grafana:10.3.0`; Alertmanager routing template in `monitoring/` |
 | Logging | `json-file` driver with size/count rotation (`LOG_MAX_SIZE` / `LOG_MAX_FILE`) |
 | Security | seccomp (kernel), `cap_drop: ALL`, read-only FS, `no-new-privileges`, non-root runtime users |
-| CI | License check + Dockerfile/Compose manifest validation (`.github/workflows/`) |
+| CI | License check + Dockerfile/Compose manifest validation (`agentrt/.github/workflows/leaf-sdk-ci.yml` `sdk-docker` job) |
 
 ### Security Baseline
 

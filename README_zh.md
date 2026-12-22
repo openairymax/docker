@@ -98,7 +98,6 @@ docker/
 │
 ├── secrets/                   # 生成的密钥文件（不入库）+ 使用指南
 ├── tests/                     # 集成测试套件（tests/integration/）
-├── .github/                   # CI 工作流（许可证与清单校验）
 ├── .trivy.yml                 # Trivy 扫描策略（供外部扫描器集成）
 ├── .hadolint.yaml             # Dockerfile linter 配置
 ├── .dockerignore
@@ -188,7 +187,7 @@ docker/
 | 可观测性 | `prom/prometheus:v2.50.0`、`grafana/grafana:10.3.0`；`monitoring/` 内含 Alertmanager 路由模板 |
 | 日志 | `json-file` 驱动，按大小/数量轮转（`LOG_MAX_SIZE` / `LOG_MAX_FILE`） |
 | 安全 | seccomp（kernel）、`cap_drop: ALL`、只读文件系统、`no-new-privileges`、非 root 运行用户 |
-| CI | 许可证检查 + Dockerfile/Compose 清单校验（`.github/workflows/`） |
+| CI | 许可证检查 + Dockerfile/Compose 清单校验（`agentrt/.github/workflows/leaf-sdk-ci.yml` 的 `sdk-docker` 作业） |
 
 ### 安全基线
 
