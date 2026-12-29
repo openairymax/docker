@@ -1,6 +1,6 @@
 # =============================================================================
 # AgentRT 内核 Dockerfile - 生产级构建
-# 版本: 0.1.1 (Production-Ready)
+# 版本: 0.1.21 (Production-Ready)
 # 最后更新: 2026-04-15
 #
 # 🎯 生产级特性:
@@ -101,14 +101,14 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # 元数据标签（符合 OCI Image Spec）
 LABEL maintainer="SPHARX DevOps <devops@spharx.cn>" \
-      org.opencontainers.image.title="AgentRT Kernel v0.1.1" \
+      org.opencontainers.image.title="AgentRT Kernel v0.1.21" \
       org.opencontainers.image.description="AgentRT智能体操作系统内核层 (生产级)" \
-      org.opencontainers.image.version="0.1.1" \
-      org.opencontainers.image.source="https://gitcode.com/spharx/agentrt" \
+      org.opencontainers.image.version="0.1.21" \
+      org.opencontainers.image.source="https://github.com/openairymax/agentrt" \
       org.opencontainers.image.documentation="https://docs.spharx.cn/agentrt/docker" \
       org.opencontainers.image.vendor="SPHARX Ltd." \
       org.opencontainers.image.licenses="Proprietary" \
-      org.opencontainers.image.ref.name="spharx/agentrt:kernel-v0.1.1" \
+      org.opencontainers.image.ref.name="spharx/agentrt:kernel-v0.1.21" \
       org.opencontainers.image.base.digest="" \
       org.opencontainers.image.created="2026-07-02T00:00:00Z"
 

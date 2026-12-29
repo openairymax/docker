@@ -34,13 +34,13 @@
 # ⚠️ 重要警告:
 # - 绝对不要将 .env.production 文件提交到版本控制系统！
 # - 所有敏感信息（密码、JWT 密钥、API Keys）必须通过环境变量注入
-# - 生产环境默认不暴露内部端口（容器侧 SSoT 2026），所有外部流量通过 Gateway（宿主机 18789）进入
+# - 生产环境默认不暴露内部端口（容器侧 SSoT 2026），所有外部流量通过 Gateway（宿主机 2027）进入
 #
 # 🔗 生产架构拓扑:
 #   [Internet/CDN]
 #        ↓ HTTPS :443
 #   [Load Balancer/Nginx]
-#        ↓ HTTP :18789（宿主机映射 → 容器 SSoT 2027）
+#        ↓ HTTP :2027（宿主机映射 → 容器 SSoT 2027）
 #   [Gateway Cluster] ←→ [Kernel Cluster:2026]
 #        ↓                    ↓
 #   [Redis Sentinel]    [PostgreSQL HA]
@@ -174,7 +174,7 @@ services:
   #
   # 📌 关键说明:
   # - 所有外部流量必须通过 Gateway 进入（单一入口原则）
-  # - 支持 Python SDK v0.1.0 default port 18789
+  # - 支持 Python SDK v0.1.0 default port 2027
   # - 内置 JWT 认证、速率限制、CORS、IP 黑名单
   # - 连接池管理到 Kernel 后端（负载均衡 + 熔断器）
   # ===========================================================================
@@ -190,7 +190,7 @@ services:
     # 对外暴露端口（唯一对外入口）
     ports:
       # 机制面监听口 SSoT：AIRY_PORT_GATEWAY_HTTP(2027) / AIRY_PORT_GATEWAY_WS(2028)
-      - "${GATEWAY_PORT:-18789}:2027"        # 主端口：HTTP API
+      - "${GATEWAY_PORT:-2027}:2027"        # 主端口：HTTP API
       - "${GATEWAY_WS_PORT:-18790}:2028"     # WebSocket
 
     # 卷挂载

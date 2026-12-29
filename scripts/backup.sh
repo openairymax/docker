@@ -82,7 +82,7 @@ FINAL_ARCHIVE=""
 # -----------------------------------------------------------------------------
 usage() {
     cat <<EOF
-AgentRT Backup & Recovery Script v0.1.1
+AgentRT Backup & Recovery Script v0.1.21
 
 Usage: $0 <ACTION> [OPTIONS]
 

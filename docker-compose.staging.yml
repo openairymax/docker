@@ -1,6 +1,6 @@
 # =============================================================================
 # AgentRT Docker Compose - 预发布环境 (Staging)
-# 版本: 0.1.1 (Staging Environment)
+# 版本: 0.1.21 (Staging Environment)
 # 最后更新：2026-04-23
 #
 # 🎯 Staging 环境设计原则:
@@ -128,7 +128,7 @@ services:
 
     ports:
       # 机制面监听口 SSoT：AIRY_PORT_GATEWAY_HTTP(2027) / AIRY_PORT_GATEWAY_WS(2028)
-      - "${GATEWAY_PORT:-18789}:2027"
+      - "${GATEWAY_PORT:-2027}:2027"
       - "${GATEWAY_WS_PORT:-18790}:2028"
 
     volumes:

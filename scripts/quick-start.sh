@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # AgentRT Docker 快速启动脚本 (Quick Start Script)
-# 版本: 0.1.1
+# 版本: 0.1.21
 # 最后更新: 2026-05-04
 #
 # 使用方法:
@@ -174,7 +174,7 @@ show_access_info() {
     case "$env" in
         dev)
             echo -e "  ${CYAN}服务地址:${NC}"
-            echo -e "  • Gateway API:     http://localhost:18789"
+            echo -e "  • Gateway API:     http://localhost:2027"
             echo -e "  • Gateway WS:      ws://localhost:18790"
             echo -e "  • Kernel IPC:     http://localhost:18080"
             echo -e "  • Kernel Metrics: http://localhost:9090"
@@ -188,7 +188,7 @@ show_access_info() {
             ;;
         staging)
             echo -e "  ${CYAN}服务地址:${NC}"
-            echo -e "  • Gateway API:     http://localhost:18789"
+            echo -e "  • Gateway API:     http://localhost:2027"
             echo -e "  • Kernel IPC:     http://localhost:18080"
             echo -e "  • PostgreSQL:     localhost:15432"
             echo -e "  • Redis:          localhost:16379"

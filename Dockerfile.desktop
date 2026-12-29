@@ -1,6 +1,6 @@
 # ===========================================================================
 # AgentRT Desktop Frontend - Multi-stage Dockerfile
-# 版本: 0.1.1 (团队D - 第09轮次)
+# 版本: 0.1.21 (团队D - 第09轮次)
 # 用途: 构建Desktop Web前端的生产镜像（纯Vite构建，不含Tauri）
 # ===========================================================================
 
@@ -18,7 +18,7 @@ RUN npm ci
 # 前端源码位于伞仓根 products/desktop/
 COPY products/desktop/ .
 
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:18789}
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:2027}
 
 RUN npm run build
 
@@ -30,8 +30,8 @@ FROM nginx:1.27-alpine AS production
 LABEL maintainer="SPHARX DevOps <devops@spharx.cn>" \
       org.opencontainers.image.title="AgentRT Desktop" \
       org.opencontainers.image.description="AgentRT Desktop Web Frontend" \
-      org.opencontainers.image.version="0.1.1" \
-      org.opencontainers.image.source="https://gitcode.com/spharx/agentrt" \
+      org.opencontainers.image.version="0.1.21" \
+      org.opencontainers.image.source="https://github.com/openairymax/agentrt" \
       org.opencontainers.image.vendor="SPHARX Ltd."
 
 RUN rm -rf /usr/share/nginx/html/*

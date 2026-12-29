@@ -1,6 +1,6 @@
 # =============================================================================
 # AgentRT OpenLab Dockerfile
-# 版本: 0.1.1 (Production-Ready)
+# 版本: 0.1.21 (Production-Ready)
 # 最后更新: 2026-05-05
 #
 # 设计原则:
@@ -46,7 +46,7 @@ LABEL maintainer="SPHARX DevOps <devops@spharx.cn>" \
       org.opencontainers.image.title="AgentRT OpenLab" \
       org.opencontainers.image.description="AgentRT智能体交互平台 (生产级)" \
       org.opencontainers.image.version="2.0.0" \
-      org.opencontainers.image.source="https://gitcode.com/spharx/agentrt" \
+      org.opencontainers.image.source="https://github.com/openairymax/agentrt" \
       org.opencontainers.image.vendor="SPHARX Ltd." \
       org.opencontainers.image.licenses="Proprietary"
 

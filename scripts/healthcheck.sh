@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # AgentRT Docker Health Check Script
-# 版本: 0.1.1
+# 版本: 0.1.21
 # 用途: 检查所有AgentRT服务的健康状态
 #
 # 使用方法:
@@ -56,7 +56,7 @@ check_service_health() {
         gateway)
             http_code=$(curl -s -o /dev/null -w '%{http_code}' \
                 --max-time ${TIMEOUT} \
-                http://localhost:18789/health 2>/dev/null || echo "000")
+                http://localhost:2027/health 2>/dev/null || echo "000")
             ;;
         postgres)
             if docker exec "${container_name}" pg_isready -U agentrt -d agentrt >/dev/null 2>&1; then

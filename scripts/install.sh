@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # AgentRT Docker 一键安装脚本
-# 版本: 0.1.1
+# 版本: 0.1.21
 # 支持: Linux (Ubuntu/Debian/CentOS), macOS
 # =============================================================================
 
@@ -10,7 +10,7 @@ set -euo pipefail
 # -----------------------------------------------------------------------------
 # 常量定义
 # -----------------------------------------------------------------------------
-readonly AGENTRT_VERSION="${AGENTRT_VERSION:-0.1.1}"
+readonly AGENTRT_VERSION="${AGENTRT_VERSION:-0.1.21}"
 readonly INSTALL_DIR="${HOME}/.agentrt"
 readonly DOCKER_CONFIG_DIR="${HOME}/.docker"
 readonly REPO_URL="https://github.com/spharx/agentrt"
@@ -222,7 +222,7 @@ AGENTRT_EOF
     echo "  agentrt up -d"
     echo ""
     echo -e "${CYAN}访问地址:${NC}"
-    echo "  • Gateway API: http://localhost:18789"
+    echo "  • Gateway API: http://localhost:2027"
     echo "  • Kernel IPC:  http://localhost:18080"
     echo "  • PostgreSQL:  localhost:5432"
     echo "  • Redis:       localhost:6379"
