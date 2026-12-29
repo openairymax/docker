@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # AgentRT 自动化备份与恢复脚本 (Backup & Recovery Script)
-# 版本：0.1.1 (Production-Grade)
+# 版本：0.1.21 (Production-Grade)
 # 用途：定期备份 AgentRT 所有持久化数据，支持快速恢复
 #
 # 使用方法:
@@ -20,6 +20,7 @@
 #   ./scripts/backup.sh list                       # 列出所有备份
 #   ./scripts/backup.sh clean --retain 7           # 清理 7 天前的备份
 #   ./scripts/backup.sh verify <BACKUP_FILE>       # 验证备份完整性
+#   ./scripts/backup.sh backup --encrypt            # 生成 .tar.gz.gpg（需 AGENTRT_GPG_KEY）
 #
 # 备份内容:
 # ✅ PostgreSQL 数据库 (pg_dump + SQL 格式)
@@ -30,7 +31,7 @@
 # ✅ 备份元数据清单 (manifest.json)
 #
 # 安全特性:
-# 🔐 加密备份支持 (GPG/AES-256)
+# 🔐 加密备份支持 (GPG/AES-256，密钥通过 AGENTRT_GPG_KEY 提供)
 # 📊 校验和验证 (SHA256)
 # 🔄 增量备份 (rsync, 减少传输量)
 # ⏰ 自动清理过期备份 (可配置保留天数)
@@ -74,6 +75,7 @@ NC='\033[0m'
 BACKUP_SIZE=0
 BACKUP_DURATION=0
 BACKUP_FILES_COUNT=0
+FINAL_ARCHIVE=""
 
 # -----------------------------------------------------------------------------
 # 参数解析
@@ -214,7 +216,7 @@ backup_postgresql() {
         -d agentrt \
         --no-owner \
         --no-privileges \
-        --format=custom \
+        --format=plain \
         2>/dev/null | gzip > "$backup_file"
     
     if [[ -f "$backup_file" && -s "$backup_file" ]]; then
@@ -244,9 +246,16 @@ backup_redis() {
     
     local backup_file="$BACKUP_DIR/database/redis_dump_$(date '+%Y%m%d_%H%M%S').rdb"
     
-    # 触发 BGSAVE 并等待完成
+    # 触发 BGSAVE 并等待 LASTSAVE 变化（最多 30 秒）
+    local before after waited=0
+    before=$(docker exec "$redis_container" redis-cli LASTSAVE 2>/dev/null | tr -d '\r')
     docker exec "$redis_container" redis-cli BGSAVE >/dev/null 2>&1 || true
-    sleep 5  # 等待 RDB 保存完成
+    while (( waited < 30 )); do
+        sleep 1
+        waited=$((waited + 1))
+        after=$(docker exec "$redis_container" redis-cli LASTSAVE 2>/dev/null | tr -d '\r')
+        [[ -n "$after" && "$after" != "$before" ]] && break
+    done
     
     # 从容器复制 RDB 文件
     docker cp "$redis_container:/data/dump.rdb" "$backup_file" 2>/dev/null || {
@@ -351,7 +360,7 @@ generate_manifest() {
     
     cat > "$manifest_file" <<EOF
 {
-    "version": "0.1.1",
+    "version": "${AGENTRT_VERSION:-0.1.21}",
     "environment": "$ENVIRONMENT",
     "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
     "hostname": "$(hostname)",
@@ -364,11 +373,11 @@ generate_manifest() {
     },
     "contents": {
         "database": {
-            "postgresql": $([ -f "$BACKUP_DIR/database/"*.sql.gz ] && echo "true" || echo "false"),
-            "redis": $([ -f "$BACKUP_DIR/database/"*.rdb ] && echo "true" || echo "false")
+            "postgresql": $(find "$BACKUP_DIR/database" -maxdepth 1 -name '*.sql.gz' -print -quit | grep -q . && echo "true" || echo "false"),
+            "redis": $(find "$BACKUP_DIR/database" -maxdepth 1 -name '*.rdb' -print -quit | grep -q . && echo "true" || echo "false")
         },
-        "data_volumes": $(ls "$BACKUP_DIR/data/"*.tar.gz 2>/dev/null | wc -l),
-        "configs": $(ls "$BACKUP_DIR/config/"* 2>/dev/null | wc -l)
+        "data_volumes": $(find "$BACKUP_DIR/data" -maxdepth 1 -name '*.tar.gz' | wc -l),
+        "configs": $(find "$BACKUP_DIR/config" -maxdepth 1 -type f | wc -l)
     },
     "checksum_file": "checksums.sha256"
 }
@@ -387,6 +396,20 @@ package_backup() {
     # 打包整个备份目录
     tar -czf "$archive_path" -C "$BACKUP_BASE_DIR" "$TIMESTAMP"
     
+    if [[ "$ENCRYPT" == true ]]; then
+        local enc_path="${archive_path}.gpg"
+        if ! gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 --output "$enc_path" "$archive_path" \
+            3<<< "${AGENTRT_GPG_KEY}"; then
+            log_error "GPG encryption failed"
+            return 1
+        fi
+        rm -f "$archive_path"
+        archive_path="$enc_path"
+    fi
+
+    FINAL_ARCHIVE="$archive_path"
+
     # 显示最终归档信息
     local final_size
     final_size=$(du -sh "$archive_path" | cut -f1)
@@ -428,11 +451,13 @@ restore_postgresql() {
     # 复制备份文件到容器
     docker cp "$sql_file" "${pg_container}:/tmp/restore.sql.gz"
     
-    # 执行恢复（先清空数据库再导入）
-    docker exec "$pg_container" bash -c "
-        gunzip -c /tmp/restore.sql.gz | psql -U agentrt -d agentrt && \
+    # 执行恢复（先清空 public schema 再导入导出的 plain SQL）
+    docker exec "$pg_container" sh -c '
+        set -e
+        psql -v ON_ERROR_STOP=1 -U agentrt -d agentrt -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+        gunzip -c /tmp/restore.sql.gz | psql -v ON_ERROR_STOP=1 -U agentrt -d agentrt
         rm -f /tmp/restore.sql.gz
-    " 2>/dev/null || {
+    ' 2>/dev/null || {
         log_error "PostgreSQL restore failed"
         return 1
     }
@@ -461,20 +486,18 @@ restore_redis() {
         return 1
     fi
     
-    # 停止 Redis 写入（可选，避免数据不一致）
-    docker exec "$redis_container" redis-cli CONFIG SET save "" >/dev/null 2>&1 || true
-    
-    # 复制 RDB 文件到容器
-    docker cp "$rdb_file" "${redis_container}:/data/dump_restored.rdb"
-    
-    # 重启 Redis 以加载新的 RDB 文件
-    docker restart "$redis_container" >/dev/null 2>&1
-    
-    sleep 5  # 等待 Redis 启动
-    
-    # 验证恢复结果
-    local ping_result
-    ping_result=$(docker exec "$redis_container" redis-cli ping 2>/dev/null) || true
+    # 停止 Redis，覆盖持久化文件后启动，确保加载新的 RDB
+    docker stop "$redis_container" >/dev/null 2>&1 || true
+    docker cp "$rdb_file" "${redis_container}:/data/dump.rdb"
+    docker start "$redis_container" >/dev/null 2>&1
+
+    local ping_result="" waited=0
+    while (( waited < 30 )); do
+        sleep 1
+        waited=$((waited + 1))
+        ping_result=$(docker exec "$redis_container" redis-cli ping 2>/dev/null | tr -d '\r') || true
+        [[ "$ping_result" == "PONG" ]] && break
+    done
     
     if [[ "$ping_result" == "PONG" ]]; then
         log_success "Redis database restored successfully"
@@ -501,10 +524,10 @@ restore_heapstore() {
         local volume_name
         volume_name=$(basename "$archive" .tar.gz)
         
-        # 构建完整的卷名
-        local full_volume_name="agentrt_${volume_name}"
-        if [[ "$ENVIRONMENT" == "prod" ]]; then
-            full_volume_name="agentrt_prod_${volume_name}"
+        # 归档名即完整卷名；仅对缺少 agentrt_ 前缀的旧归档补前缀
+        local full_volume_name="$volume_name"
+        if [[ "$full_volume_name" != agentrt_* ]]; then
+            full_volume_name="agentrt_${full_volume_name}"
         fi
         
         # 获取卷挂载点
@@ -547,7 +570,7 @@ list_backups() {
     printf "%-40s %12s %15s\n" "FILENAME" "SIZE" "DATE"
     printf "%-40s %12s %15s\n" "--------" "----" "----"
     
-    find "$BACKUP_BASE_DIR" -name "agentrt_*.tar.gz" -type f 2>/dev/null | sort -r | while read -r f; do
+    find "$BACKUP_BASE_DIR" -name "agentrt_*.tar.gz*" -type f 2>/dev/null | sort -r | while read -r f; do
         local size
         size=$(du -sh "$f" | cut -f1)
         local date
@@ -561,14 +584,14 @@ clean_old_backups() {
     log_info "Cleaning backups older than $RETAIN_DAYS days..."
     
     local count
-    count=$(find "$BACKUP_BASE_DIR" -name "agentrt_*.tar.gz" -type f -mtime "+$RETAIN_DAYS" 2>/dev/null | wc -l)
+    count=$(find "$BACKUP_BASE_DIR" -name "agentrt_*.tar.gz*" -type f -mtime "+$RETAIN_DAYS" 2>/dev/null | wc -l)
     
     if [[ "$count" -eq 0 ]]; then
         log_success "No expired backups to clean"
         return
     fi
     
-    find "$BACKUP_BASE_DIR" -name "agentrt_*.tar.gz" -type f -mtime "+$RETAIN_DAYS" -delete 2>/dev/null
+    find "$BACKUP_BASE_DIR" -name "agentrt_*.tar.gz*" -type f -mtime "+$RETAIN_DAYS" -delete 2>/dev/null
     log_success "Cleaned $count expired backup(s)"
 }
 
@@ -581,6 +604,26 @@ verify_backup() {
         return 1
     fi
     
+    if [[ "$backup_file" == *.gpg ]]; then
+        check_command gpg
+        if [[ -z "${AGENTRT_GPG_KEY:-}" ]]; then
+            log_error "AGENTRT_GPG_KEY is required to verify encrypted backup"
+            return 1
+        fi
+        local plain_file
+        plain_file=$(mktemp "${TMPDIR:-/tmp}/agentrt_verify_XXXXXX.tar.gz")
+        if ! gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --output "$plain_file" --decrypt "$backup_file" 3<<< "${AGENTRT_GPG_KEY}" >/dev/null 2>&1; then
+            rm -f "$plain_file"
+            log_error "Failed to decrypt backup archive"
+            return 1
+        fi
+        verify_backup "$plain_file"
+        local verify_rc=$?
+        rm -f "$plain_file"
+        return "$verify_rc"
+    fi
+
     log_info "Verifying backup integrity: $backup_file"
     
     # 检查文件是否为有效的 tar.gz
@@ -621,9 +664,9 @@ verify_backup() {
     
     if [[ -n "$checksums" ]]; then
         local checksum_dir
-        checksum_dir=$(dirname "$checksums")
+        checksum_dir=$(cd "$(dirname "$checksums")/../.." && pwd)
         
-        if (cd "$checksum_dir" && sha256sum -c checksums.sha256 >/dev/null 2>&1); then
+        if (cd "$checksum_dir" && sha256sum -c "$checksums" >/dev/null 2>&1); then
             log_success "SHA256 checksum verification passed ✓"
         else
             log_error "SHA256 checksum verification FAILED!"
@@ -655,6 +698,14 @@ main() {
     check_command tar
     
     START_TIME=$SECONDS
+
+    if [[ "$ACTION" == "backup" && "$ENCRYPT" == true ]]; then
+        check_command gpg
+        if [[ -z "${AGENTRT_GPG_KEY:-}" ]]; then
+            log_error "AGENTRT_GPG_KEY is required for --encrypt"
+            exit 1
+        fi
+    fi
     
     case "$ACTION" in
         backup)
@@ -679,7 +730,7 @@ main() {
             esac
             
             generate_manifest
-            FINAL_ARCHIVE=$(package_backup)
+            package_backup || exit 1
             
             log_info "Backup process completed successfully!"
             echo "📦 Archive location: $FINAL_ARCHIVE"
@@ -688,17 +739,34 @@ main() {
         restore)
             log_info "Starting restore process from: $BACKUP_FILE"
             
+            local plain_backup="$BACKUP_FILE"
+            if [[ "$plain_backup" == *.gpg ]]; then
+                check_command gpg
+                if [[ -z "${AGENTRT_GPG_KEY:-}" ]]; then
+                    log_error "AGENTRT_GPG_KEY is required to restore encrypted backup"
+                    exit 2
+                fi
+                plain_backup=$(mktemp "${TMPDIR:-/tmp}/agentrt_restore_XXXXXX.tar.gz")
+                if ! gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+                    --output "$plain_backup" --decrypt "$BACKUP_FILE" 3<<< "${AGENTRT_GPG_KEY}"; then
+                    rm -f "$plain_backup"
+                    log_error "Failed to decrypt backup archive"
+                    exit 2
+                fi
+            fi
+
             # 验证备份文件
-            if ! verify_backup "$BACKUP_FILE"; then
+            if ! verify_backup "$plain_backup"; then
+                [[ "$plain_backup" != "$BACKUP_FILE" ]] && rm -f "$plain_backup"
                 log_error "Backup verification failed, aborting restore"
                 exit 2
             fi
             
             # 提取备份到临时目录
             RESTORE_DIR=$(mktemp -d)
-            trap 'rm -rf "$RESTORE_DIR"' RETURN
+            trap 'rm -rf "$RESTORE_DIR" ${plain_backup:+"$plain_backup"}' RETURN
             
-            tar -xzf "$BACKUP_FILE" -C "$RESTORE_DIR"
+            tar -xzf "$plain_backup" -C "$RESTORE_DIR"
             
             # 获取实际的提取目录名
             RESTORE_DIR="$RESTORE_DIR/$(ls "$RESTORE_DIR" | head -1)"

@@ -41,7 +41,7 @@ services:
       args:
         BUILD_TYPE: Release
         ENABLE_TESTS: OFF
-    image: ${DOCKER_REGISTRY:-spharx}/agentrt-kernel:${AGENTRT_VERSION:-0.1.1}-staging
+    image: ${DOCKER_REGISTRY:-spharx}/agentrt-kernel:${AGENTRT_VERSION:-0.1.21}-staging
     container_name: agentrt-kernel-staging
     hostname: agentrt-kernel
     restart: unless-stopped
@@ -121,7 +121,7 @@ services:
       context: ../..
       dockerfile: docker/Dockerfile.daemon
       target: gateway
-    image: ${DOCKER_REGISTRY:-spharx}/agentrt-gateway:${AGENTRT_VERSION:-0.1.1}-staging
+    image: ${DOCKER_REGISTRY:-spharx}/agentrt-gateway:${AGENTRT_VERSION:-0.1.21}-staging
     container_name: agentrt-gateway-staging
     hostname: agentrt-gateway
     restart: unless-stopped
@@ -463,7 +463,7 @@ services:
       context: ../..
       dockerfile: docker/Dockerfile.openlab
       target: production
-    image: ${DOCKER_REGISTRY:-spharx}/agentrt-openlab:${AGENTRT_VERSION:-0.1.1}-staging
+    image: ${DOCKER_REGISTRY:-spharx}/agentrt-openlab:${AGENTRT_VERSION:-0.1.21}-staging
     container_name: agentrt-openlab-staging
     hostname: agentrt-openlab
     restart: unless-stopped
