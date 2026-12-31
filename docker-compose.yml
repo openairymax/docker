@@ -75,7 +75,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -115,7 +115,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -153,7 +153,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -193,7 +193,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -231,7 +231,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -271,7 +271,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -311,7 +311,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -351,7 +351,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -391,7 +391,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -429,7 +429,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -467,7 +467,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -505,7 +505,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -543,7 +543,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -586,7 +586,7 @@ services:
       - AGENTRT_KERNEL_HOST=kernel
       - AGENTRT_KERNEL_PORT=2026
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1 || pgrep -x supervisord > /dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
