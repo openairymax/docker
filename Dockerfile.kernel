@@ -70,7 +70,6 @@ WORKDIR /build
 
 # 复制源代码、伞仓 cmake 模块和构建配置（context 为伞仓根 airymaxhub/，agentrt 管理仓在此）
 COPY agentrt/ ./AgentRT/
-COPY cmake/ ./cmake/
 
 # 配置 CMake（使用 Ninja 生成器加速构建）
 RUN cmake -S ./AgentRT -B . \
@@ -153,10 +152,10 @@ COPY --from=builder /usr/local/bin/ /app/bin/
 COPY --from=builder /usr/local/lib/ /app/lib/
 
 # 复制生产环境配置模板（只读挂载点，context 为伞仓根）
-COPY products/docker/config/ /app/config/
+COPY sdk/docker/config/ /app/config/
 
 # 复制 Supervisor 配置（Daemon 全家桶生命周期管理）
-COPY products/docker/config/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+COPY sdk/docker/config/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
 
 # 设置正确的文件权限
 RUN chown -R agentrt:agentrt /app/bin /app/lib /app/config /etc/supervisor \

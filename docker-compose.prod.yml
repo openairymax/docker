@@ -64,7 +64,7 @@ services:
   kernel:
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.kernel
+      dockerfile: sdk/docker/Dockerfile.kernel
       target: runtime
       args:
         BUILD_TYPE: Release
@@ -181,7 +181,7 @@ services:
   gateway:
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: gateway
     image: ${DOCKER_REGISTRY:-spharx}/agentrt-gateway:${AGENTRT_VERSION:-0.1.21}
     hostname: agentrt-gateway
@@ -476,98 +476,6 @@ services:
         tag: "agentrt-redis"
 
   # ===========================================================================
-  # OpenLab 应用服务（Web UI + API Backend）- 生产模式
-  # 用途: AgentRT 可视化管理界面和交互式实验平台
-  # 注意: 此服务为可选组件，如未实现可注释掉整个 service 块
-  # ===========================================================================
-  openlab:
-    build:
-      context: ../..
-      dockerfile: products/docker/Dockerfile.openlab
-      target: production                     # 使用 production target
-    image: ${DOCKER_REGISTRY:-spharx}/agentrt-openlab:${AGENTRT_VERSION:-0.1.21}
-    container_name: agentrt-openlab-prod
-    hostname: agentrt-openlab
-    restart: always
-    profiles:
-      - openlab                             # 使用 profile 按需启动
-
-    # 端口映射（生产环境建议通过反向代理暴露）
-    ports:
-      - "${OPENLAB_WEB_PORT:-443}:443"       # Web 前端（HTTPS）
-      - "${OPENLAB_API_PORT:-8000}:8000"     # API 后端
-
-    # 卷挂载
-    volumes:
-      - openlab-prod-data:/app/data:rw       # 用户数据持久化
-      - openlab-ssl-certs:/etc/nginx/ssl:ro  # SSL 证书（Let's Encrypt 或自签名）
-
-    # 环境变量
-    environment:
-      # OpenLab 配置
-      OPENLAB_DEBUG: false                  # ❌ 生产禁止 DEBUG 模式
-      OPENLAB_PORT: 443
-      # 连接 Gateway 作为统一 API 入口（推荐）
-      AGENTRT_GATEWAY_URL: http://gateway:2027
-      # 直接连接 Kernel IPC（备用通道）
-      AGENTRT_IPC_URL: http://kernel:2026
-      # 数据库连接（从 .env 注入）
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0  # 🔐 含密码的 Redis URL
-      # 🔐 应用密钥（必须从 .env 注入！）
-      OPENLAB_SECRET_KEY: ${OPENLAB_SECRET_KEY}
-      OPENLAB_SESSION_TIMEOUT: ${SESSION_TIMEOUT:-3600}  # 会话超时（秒）
-      # 时区
-      TZ: ${TZ:-Asia/Shanghai}
-
-    # 网络
-    networks:
-      - agentrt-frontend-prod               # 通过 Gateway 访问后端
-
-    # 依赖关系
-    depends_on:
-      - gateway
-
-    # 健康检查
-    healthcheck:
-      test: ["CMD", "curl", "-kf", "https://localhost:443/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-
-    # 资源限制
-    deploy:
-      resources:
-        limits:
-          cpus: '2'
-          memory: 2G
-        reservations:
-          cpus: '0.5'
-          memory: 512M
-
-    # 安全加固 (CIS Docker Benchmark 5.x)
-    security_opt:
-      - no-new-privileges:true              # 禁止权限提升
-    read_only: true                          # 只读文件系统
-    tmpfs:
-      - /tmp:size=64M,mode=1777             # 临时目录（可写）
-      - /run:size=8M,mode=1755             # PID/run 文件（可写）
-      - /var/cache/nginx:size=32M,mode=1777 # Nginx缓存（可写）
-    cap_drop:                                # 移除所有不需要的 Linux Capability
-      - ALL
-    cap_add:                                 # 仅保留必要的 Capability
-      - NET_BIND_SERVICE                     # 绑定1024以下端口
-
-    # 日志配置
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-        tag: "{{.Name}}"
-
-  # ===========================================================================
   # Prometheus 监控系统（指标采集 + 告警引擎）
   # 用途: 收集所有服务的 metrics、PromQL 查询、告警规则评估
   # 版本: Prometheus v2.45.0
@@ -725,7 +633,7 @@ services:
     image: ${DOCKER_REGISTRY:-spharx}/agentrt-desktop:${AGENTRT_VERSION:-latest}
     build:
       context: ../..
-      dockerfile: docker/Dockerfile.desktop
+      dockerfile: sdk/docker/Dockerfile.desktop
     container_name: agentrt-desktop-prod
     restart: always
     ports:

@@ -23,7 +23,7 @@ services:
   kernel:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.kernel
+      dockerfile: sdk/docker/Dockerfile.kernel
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -57,7 +57,7 @@ services:
   a2a_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -97,7 +97,7 @@ services:
   agent_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -137,7 +137,7 @@ services:
   channel_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -175,7 +175,7 @@ services:
   cupolas_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -215,7 +215,7 @@ services:
   llm_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -253,7 +253,7 @@ services:
   market_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -293,7 +293,7 @@ services:
   maths_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -333,7 +333,7 @@ services:
   mem_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -373,7 +373,7 @@ services:
   monit_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -413,7 +413,7 @@ services:
   notify_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -451,7 +451,7 @@ services:
   sched_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -489,7 +489,7 @@ services:
   think_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -527,7 +527,7 @@ services:
   tool_d:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: runtime
       args:
         BUILD_TYPE: Debug
@@ -567,7 +567,7 @@ services:
   gateway:
     build:
       context: ../..
-      dockerfile: products/docker/Dockerfile.daemon
+      dockerfile: sdk/docker/Dockerfile.daemon
       target: gateway
       args:
         BUILD_TYPE: Debug

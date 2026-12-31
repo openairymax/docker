@@ -58,7 +58,6 @@ WORKDIR /build
 # 复制守护进程源码、Python SDK 与伞仓 cmake 模块（context 为伞仓根 airymaxhub/）
 COPY agentrt/ ./agentrt/
 COPY sdk/ ./sdk/
-COPY cmake/ ./cmake/
 
 # 创建 Python 虚拟环境并安装依赖
 RUN python3 -m venv /opt/venv
@@ -136,7 +135,7 @@ COPY --from=builder /usr/local/bin/ /app/bin/
 COPY --from=builder /usr/local/lib/ /app/lib/
 
 # 复制 Supervisor 配置并设置权限（context 为伞仓根 airymaxhub/）
-COPY products/docker/config/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+COPY sdk/docker/config/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
 RUN mkdir -p /app/bin /app/lib /app/supervisor/conf.d \
     && chown -R agentrt:agentrt /app/bin /app/lib /app/supervisor /etc/supervisor \
     && find /app/bin -type f -exec chmod 550 {} \; \
@@ -174,7 +173,7 @@ CMD ["supervisord", "-c", "/etc/supervisor/supervisord.conf"]
 FROM runtime AS gateway
 
 # 复制 Gateway 配置
-COPY products/docker/config/gateway.yaml /app/config/gateway.yaml
+COPY sdk/docker/config/gateway.yaml /app/config/gateway.yaml
 
 # 暴露 Gateway 监听端口（机制面监听口 SSoT：2027 HTTP / 2028 WebSocket）
 EXPOSE 2027/tcp 2028/tcp
