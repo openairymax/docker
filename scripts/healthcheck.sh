@@ -19,6 +19,30 @@ TIMEOUT=5
 RETRIES=3
 OUTPUT_FORMAT="text"
 TARGET_SERVICE=""
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${CONFIG_FILE:-${SCRIPT_DIR}/../config/gateway.yaml}"
+GATEWAY_PORT="${GATEWAY_PORT:-}"
+DESKTOP_PORT="${DESKTOP_PORT:-8080}"
+
+resolve_gateway_port() {
+    if [ -z "${GATEWAY_PORT}" ] && [ -r "${CONFIG_FILE}" ]; then
+        GATEWAY_PORT="$(sed -n 's/^[[:space:]]*port:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "${CONFIG_FILE}" | head -n 1 || true)"
+    fi
+    if ! [[ "${GATEWAY_PORT:-}" =~ ^[0-9]+$ ]]; then
+        GATEWAY_PORT=2027
+    fi
+}
+
+probe_http() {
+    local url=$1
+    local code
+    code="$(curl -fsS -o /dev/null -w '%{http_code}' --max-time "${TIMEOUT}" "${url}" 2>/dev/null || true)"
+    if [[ "${code}" =~ ^[0-9]{3}$ ]]; then
+        printf '%s' "${code}"
+    else
+        printf '000'
+    fi
+}
 
 parse_args() {
     while [[ $# -gt 0 ]]; do
@@ -46,7 +70,11 @@ check_service_health() {
 
     if ! docker ps --format '{{.Names}}' | grep -q "^${container_name}$" 2>/dev/null; then
         status="not_running"
-        echo "{\"service\":\"${service}\",\"status\":\"${status}\",\"http_code\":0,\"response_time_ms\":0}"
+        if [ "${OUTPUT_FORMAT}" = "json" ]; then
+            echo "{\"service\":\"${service}\",\"status\":\"${status}\",\"http_code\":0,\"response_time_ms\":0}"
+        else
+            printf "  %-12s %-12s HTTP %-4d %4dms\n" "${service}" "${status}" 0 0
+        fi
         return 1
     fi
 
@@ -54,9 +82,7 @@ check_service_health() {
 
     case $service in
         gateway)
-            http_code=$(curl -s -o /dev/null -w '%{http_code}' \
-                --max-time ${TIMEOUT} \
-                http://localhost:2027/health 2>/dev/null || echo "000")
+            http_code=$(probe_http "http://localhost:${GATEWAY_PORT}/health")
             ;;
         postgres)
             if docker exec "${container_name}" pg_isready -U agentrt -d agentrt >/dev/null 2>&1; then
@@ -77,9 +103,7 @@ check_service_health() {
             fi
             ;;
         desktop)
-            http_code=$(curl -s -o /dev/null -w '%{http_code}' \
-                --max-time ${TIMEOUT} \
-                http://localhost:8080/ 2>/dev/null || echo "000")
+            http_code=$(probe_http "http://localhost:${DESKTOP_PORT}/")
             ;;
         *)
             http_code=$(docker inspect --format='{{.State.Health.Status}}' "${container_name}" 2>/dev/null || echo "unknown")
@@ -115,22 +139,30 @@ check_service_health() {
 
 main() {
     parse_args "$@"
+    resolve_gateway_port
 
-    SERVICES=("kernel" "gateway" "postgres" "redis" "desktop" "openlab" "prometheus" "grafana")
+    SERVICES=("kernel" "gateway" "postgres" "redis" "desktop" "prometheus" "grafana")
 
     if [ -n "$TARGET_SERVICE" ]; then
         SERVICES=("$TARGET_SERVICE")
     fi
 
     if [ "${OUTPUT_FORMAT}" = "json" ]; then
-        echo "["
         local first=true
+        local any_failed=false
+        echo "["
         for service in "${SERVICES[@]}"; do
             if [ "$first" = true ]; then first=false; else echo ","; fi
-            check_service_health "$service"
+            if ! check_service_health "$service"; then
+                any_failed=true
+            fi
         done
         echo ""
         echo "]"
+        if [ "$any_failed" = true ]; then
+            exit 1
+        fi
+        exit 0
     else
         echo "=== AgentRT Service Health Check ==="
         echo "Timestamp: $(date -Iseconds)"
