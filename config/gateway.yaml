@@ -7,7 +7,7 @@
 gateway:
   # 监听地址
   bind_address: "0.0.0.0"
-  port: 18789
+  port: 2027
 
   # 协议配置（对应 http_gateway.c, ws_gateway.c, stdio_gateway.c）
   protocols:
@@ -42,6 +42,7 @@ gateway:
 
     websocket:
       enabled: true
+      port: 2028
       ping_interval_sec: 30
       pong_timeout_sec: 10
       max_message_size_mb: 5
@@ -70,7 +71,7 @@ gateway:
 
   # 上游连接配置（连接 Kernel IPC）
   upstream:
-    endpoint: "http://kernel:18080"   # 内核 IPC 地址
+    endpoint: "http://kernel:2026"   # 内核 IPC 地址
     timeout_ms: 5000                  # 请求超时
     connect_timeout_ms: 2000         # 连接超时
     max_retries: 3                   # 最大重试次数

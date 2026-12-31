@@ -16,7 +16,7 @@ import os
 class TestServiceHealth:
     """服务健康检查测试"""
 
-    GATEWAY_URL = os.getenv("AGENTRT_GATEWAY_URL", "http://localhost:18789")
+    GATEWAY_URL = os.getenv("AGENTRT_GATEWAY_URL", "http://localhost:2027")
     DESKTOP_URL = os.getenv("DESKTOP_URL", "http://localhost:8080")
     TIMEOUT = int(os.getenv("TEST_TIMEOUT", "10"))
 
@@ -64,7 +64,7 @@ class TestServiceHealth:
 class TestAPIEndpoints:
     """API端点功能测试"""
 
-    GATEWAY_URL = os.getenv("AGENTRT_GATEWAY_URL", "http://localhost:18789")
+    GATEWAY_URL = os.getenv("AGENTRT_GATEWAY_URL", "http://localhost:2027")
     TIMEOUT = int(os.getenv("TEST_TIMEOUT", "10"))
 
     def test_api_returns_json(self):

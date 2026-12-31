@@ -71,7 +71,7 @@ docker/
 ├── .env.production.example    # 生产环境模板
 │
 ├── config/                    # 运行时配置（烧入镜像）
-│   ├── gateway.yaml           #   网关：bind 0.0.0.0:18789、HTTP/WS/stdio、CORS
+│   ├── gateway.yaml           #   网关：bind 0.0.0.0:2027、HTTP/WS/stdio、CORS
 │   ├── seccomp-profile.json   #   seccomp 系统调用白名单（kernel 容器）
 │   ├── supervisor/
 │   │   └── supervisord.conf   #   supervisord 主配置
@@ -129,7 +129,7 @@ docker/
 > 说明：容器侧机制面监听口统一取 SSoT 私有带（自 `2026` 起的登记坐标）——
 > 网关容器监听 `2027`（HTTP）/ `2028`（WS），守护进程经内核 IPC 互通、不单独发布；
 > 对外由 `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` 映射到宿主机
-> （开发回退 `8080` / `8081`，预发布/生产回退 `18789` / `18790`）。
+> （默认回退 `2027` / `2028`，对齐 SSoT）。
 
 ### Compose 编排的服务
 
@@ -163,8 +163,8 @@ docker/
 
 | 容器端口 | 服务 | 宿主机发布 | 用途 |
 |----------|------|------------|------|
-| 2027 / 2028 | 网关 API（HTTP / WebSocket） | `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}`——开发回退 `8080` / `8081`，预发布/生产回退 `18789` / `18790` | 统一外部 API 入口 |
-| 2026 | 内核 IPC API | `${KERNEL_IPC_PORT}`——开发回退 `2026`，预发布回退 `18080`；生产不发布 | 系统调用 API（面向网关） |
+| 2027 / 2028 | 网关 API（HTTP / WebSocket） | `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}`——默认回退 `2027` / `2028` | 统一外部 API 入口 |
+| 2026 | 内核 IPC API | `${KERNEL_IPC_PORT}`——默认回退 `2026`；生产不发布 | 系统调用 API（面向网关） |
 | 2032–2047 | 守护进程（supervisord，SSoT 私有带） | 不发布 | 经内核 IPC 互通，不对外监听 |
 | 9090 | 内核指标 | 不发布，网络内抓取 | Prometheus `/metrics` |
 | 8000 | OpenLab API | `${OPENLAB_API_PORT:-8000}` | OpenLab 后端 |
@@ -298,8 +298,8 @@ docker compose -f docker-compose.yml --env-file .env up -d
 # 预期输出：Overall Status: HEALTHY
 ```
 
-使用随附的 `.env.example` 时，网关 API 发布于 `localhost:18789`
-（`GATEWAY_PORT`），内核 IPC API 发布于 `localhost:18080`
+使用随附的 `.env.example` 时，网关 API 发布于 `localhost:2027`
+（`GATEWAY_PORT`），内核 IPC API 发布于 `localhost:2026`
 （`KERNEL_IPC_PORT`）。
 
 替代启动方式：
@@ -347,11 +347,11 @@ docker compose -f docker-compose.prod.yml \
 ### 验证
 
 ```bash
-# 网关健康（宿主端口 = ${GATEWAY_PORT}；使用随附模板时为 18789）
-curl -fsS http://localhost:18789/api/v1/health
+# 网关健康（宿主端口 = ${GATEWAY_PORT}；使用随附模板时为 2027）
+curl -fsS http://localhost:2027/health
 
 # 内核 IPC（仅开发——预发布/生产不发布）
-curl -fsS http://localhost:18080/api/v1/health
+curl -fsS http://localhost:2026/health
 
 # 数据库
 docker compose -f docker-compose.prod.yml exec postgres pg_isready -U agentrt

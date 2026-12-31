@@ -223,7 +223,7 @@ AGENTRT_EOF
     echo ""
     echo -e "${CYAN}访问地址:${NC}"
     echo "  • Gateway API: http://localhost:2027"
-    echo "  • Kernel IPC:  http://localhost:18080"
+    echo "  • Kernel IPC:  http://localhost:2026"
     echo "  • PostgreSQL:  localhost:5432"
     echo "  • Redis:       localhost:6379"
     echo ""

@@ -560,9 +560,9 @@ services:
       - agentrt-net
 
   # ===========================================================================
-  # 网关服务 (Gateway) — 对外 HTTP 8080→2027 / WebSocket 8081→2028
+  # 网关服务 (Gateway) — 对外 HTTP 2027 / WebSocket 2028
   # （机制面监听口 SSoT：AIRY_PORT_GATEWAY_HTTP / AIRY_PORT_GATEWAY_WS；
-  #   host 侧 8080/8081 为策略面契约，保留现值）
+  #   host 侧默认值同样对齐 SSoT 2027/2028）
   # ===========================================================================
   gateway:
     build:
@@ -579,8 +579,8 @@ services:
       kernel:
         condition: service_healthy
     ports:
-      - "${GATEWAY_PORT:-8080}:2027"
-      - "${GATEWAY_WS_PORT:-8081}:2028"
+      - "${GATEWAY_PORT:-2027}:2027"
+      - "${GATEWAY_WS_PORT:-2028}:2028"
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel

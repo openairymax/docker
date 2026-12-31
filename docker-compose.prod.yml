@@ -77,7 +77,7 @@ services:
     # 所有外部访问通过 Gateway 进入（机制面监听口 SSoT：AIRY_PORT_GATEWAY_HTTP=2027）
     # 仅在调试时临时取消注释以下行（容器侧为 SSoT 坐标 2026 / 9090）：
     # ports:
-    #   - "${KERNEL_IPC_PORT:-18080}:2026"        # 内核 IPC API（仅内网访问）
+    #   - "${KERNEL_IPC_PORT:-2026}:2026"        # 内核 IPC API（仅内网访问）
     #   - "${KERNEL_METRICS_PORT:-9090}:9090"     # Prometheus Metrics
 
     # 卷挂载（数据持久化 + 配置只读）
@@ -191,7 +191,7 @@ services:
     ports:
       # 机制面监听口 SSoT：AIRY_PORT_GATEWAY_HTTP(2027) / AIRY_PORT_GATEWAY_WS(2028)
       - "${GATEWAY_PORT:-2027}:2027"        # 主端口：HTTP API
-      - "${GATEWAY_WS_PORT:-18790}:2028"     # WebSocket
+      - "${GATEWAY_WS_PORT:-2028}:2028"     # WebSocket
 
     # 卷挂载
     volumes:

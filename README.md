@@ -78,7 +78,7 @@ docker/
 ├── .env.production.example    # Production env template
 │
 ├── config/                    # Runtime configuration (baked into images)
-│   ├── gateway.yaml           #   Gateway: bind 0.0.0.0:18789, HTTP/WS/stdio, CORS
+│   ├── gateway.yaml           #   Gateway: bind 0.0.0.0:2027, HTTP/WS/stdio, CORS
 │   ├── seccomp-profile.json   #   seccomp syscall whitelist (kernel container)
 │   ├── supervisor/
 │   │   └── supervisord.conf   #   supervisord main configuration
@@ -137,8 +137,8 @@ both the registry and the version tag are configurable via environment.
 > band (registered coordinates starting at `2026`) — the gateway container
 > listens on `2027` (HTTP) / `2028` (WS), while daemons talk over kernel IPC
 > and expose nothing directly. Host-side access is mapped via
-> `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` (dev fallback `8080` / `8081`,
-> staging/prod fallback `18789` / `18790`).
+> `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` (default fallback `2027` / `2028`,
+> aligned with the SSoT).
 
 ### Compose-orchestrated Services
 
@@ -174,8 +174,8 @@ manifests adapt to dev and hardened deployments:
 
 | Container port | Service | Host publishing | Use |
 |----------------|---------|-----------------|-----|
-| 2027 / 2028 | Gateway API (HTTP / WebSocket) | `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` — dev fallback `8080` / `8081`, staging/prod fallback `18789` / `18790` | Unified external API entry |
-| 2026 | Kernel IPC API | `${KERNEL_IPC_PORT}` — dev fallback `2026`, staging fallback `18080`; not published in prod | Syscall API (gateway-facing) |
+| 2027 / 2028 | Gateway API (HTTP / WebSocket) | `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` — default fallback `2027` / `2028` | Unified external API entry |
+| 2026 | Kernel IPC API | `${KERNEL_IPC_PORT}` — default fallback `2026`; not published in prod | Syscall API (gateway-facing) |
 | 2032–2047 | Daemon processes (supervisord, SSoT private band) | Not published | Talk over kernel IPC; nothing listens externally |
 | 9090 | Kernel metrics | Not published; scraped in-network | Prometheus `/metrics` |
 | 8000 | OpenLab API | `${OPENLAB_API_PORT:-8000}` | OpenLab backend |
@@ -320,7 +320,7 @@ docker compose -f docker-compose.yml --env-file .env up -d
 ```
 
 With the shipped `.env.example`, the gateway API is published at
-`localhost:18789` (`GATEWAY_PORT`) and the kernel IPC API at `localhost:18080`
+`localhost:2027` (`GATEWAY_PORT`) and the kernel IPC API at `localhost:2026`
 (`KERNEL_IPC_PORT`).
 
 Alternative launcher:
@@ -369,11 +369,11 @@ docker compose -f docker-compose.prod.yml \
 ### Verification
 
 ```bash
-# Gateway health (host port = ${GATEWAY_PORT}; 18789 with the shipped templates)
-curl -fsS http://localhost:18789/api/v1/health
+# Gateway health (host port = ${GATEWAY_PORT}; 2027 with the shipped templates)
+curl -fsS http://localhost:2027/health
 
 # Kernel IPC (dev only — not published in staging/production)
-curl -fsS http://localhost:18080/api/v1/health
+curl -fsS http://localhost:2026/health
 
 # Database
 docker compose -f docker-compose.prod.yml exec postgres pg_isready -U agentrt
