@@ -3,7 +3,7 @@ global:
   evaluation_interval: 15s
   external_labels:
     cluster: "agentrt"
-    environment: "${ENVIRONMENT:-development}"
+    environment: "production"
 
 alerting:
   alertmanagers:
@@ -11,25 +11,22 @@ alerting:
         - targets: ["alertmanager:9093"]
 
 rule_files:
-  - "/etc/prometheus/rules/*.yml"
+  - "rules/agentrt_alerts.yml"
+  - "rules/kernel.yml"
 
+# 0.1.21 B10-07: monit_d 的 /metrics 提供 Prometheus 文本格式统一指标，
+# 抓取与规则均使用导出器实际指标名（AIRY_EP_MONIT_METRICS=9091）。
 scrape_configs:
-  - job_name: "kernel"
+  - job_name: "monit_d"
     metrics_path: "/metrics"
     static_configs:
-      - targets: ["kernel:${AIRY_EP_METRICS_PORT:-9090}"]
+      - targets: ["monit_d:9091"]
         labels:
-          service: "kernel"
-
-  - job_name: "gateway"
-    metrics_path: "/metrics"
-    static_configs:
-      - targets: ["gateway:${AIRY_PORT_GATEWAY_HTTP:-2027}"]
-        labels:
-          service: "gateway"
+          service: "monit"
 
   - job_name: "prometheus"
+    metrics_path: "/metrics"
     static_configs:
-      - targets: ["localhost:${AIRY_EP_PROMETHEUS_PORT:-9090}"]
+      - targets: ["localhost:9090"]
         labels:
           service: "prometheus"

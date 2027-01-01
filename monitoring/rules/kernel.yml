@@ -1,54 +1,42 @@
 groups:
-  - name: kernel
+  - name: agentrt-process-health
     rules:
-      - alert: KernelHighMemory
-        expr: container_memory_usage_bytes{container_name=~"agentrt-kernel.*"} / container_spec_memory_limit_bytes{container_name=~"agentrt-kernel.*"} > 0.85
+      - alert: KernelProcessHighMemory
+        expr: airy_memory_rss_bytes > 3.5 * 1024 * 1024 * 1024
         for: 5m
         labels:
           severity: warning
           service: kernel
         annotations:
-          summary: "Kernel memory usage above 85%"
-          description: "Kernel container memory usage is {{ $value | humanizePercentage }}"
+          summary: "AgentRT 进程常驻内存超过 3.5GiB"
+          description: "当前 RSS 为 {{ $value | humanize }} bytes，请检查内存池与缓存增长。"
 
-      - alert: KernelHighCPU
-        expr: rate(container_cpu_usage_seconds_total{container_name=~"agentrt-kernel.*"}[5m]) * 100 > 80
+      - alert: KernelProcessHighCPU
+        expr: rate(airy_system_process_cpu_seconds[5m]) * 100 > 80
         for: 5m
         labels:
           severity: warning
           service: kernel
         annotations:
-          summary: "Kernel CPU usage above 80%"
-          description: "Kernel container CPU usage is {{ $value | humanize }}%"
+          summary: "AgentRT 进程 CPU 使用率超过 80%"
+          description: "当前 CPU 使用率为 {{ $value | humanize }}%，请检查繁忙循环与事件轮询。"
 
-      - alert: KernelDown
-        expr: absent(up{service="kernel"}) or up{service="kernel"} == 0
+      - alert: KernelMetricsMissing
+        expr: absent(up{job="monit_d"})
         for: 2m
         labels:
           severity: critical
           service: kernel
         annotations:
-          summary: "Kernel service is down"
-          description: "The kernel service has been unreachable for more than 2 minutes"
+          summary: "AgentRT 指标目标缺失"
+          description: "Prometheus 中不存在 monit_d 抓取目标，观测面配置或 exporter 已丢失。"
 
-  - name: gateway
-    rules:
-      - alert: GatewayDown
-        expr: absent(up{service="gateway"}) or up{service="gateway"} == 0
-        for: 2m
+      - alert: KernelOpenFdsHigh
+        expr: airy_system_process_open_fds > 4096
+        for: 10m
         labels:
-          severity: critical
-          service: gateway
+          severity: warning
+          service: kernel
         annotations:
-          summary: "Gateway service is down"
-          description: "The gateway service has been unreachable for more than 2 minutes"
-
-      - alert: GatewayHighErrorRate
-        expr: rate(http_requests_total{service="gateway", status=~"5.."}[5m]) / rate(http_requests_total{service="gateway"}[5m]) > 0.05
-        for: 5m
-        labels:
-          severity: critical
-          service: gateway
-        annotations:
-          summary: "Gateway error rate above 5%"
-          description: "Gateway 5xx error rate is {{ $value | humanizePercentage }} over last 5 minutes"
+          summary: "AgentRT 进程打开文件描述符超过 4096"
+          description: "当前打开句柄数为 {{ $value }}，可能存在连接或文件泄漏。"
