@@ -116,7 +116,7 @@ docker/
 ### 镜像与构建目标
 
 镜像遵循命名规则
-`${DOCKER_REGISTRY:-spharx}/agentrt-<component>:${AGENTRT_VERSION:-0.1.1}`；
+`${DOCKER_REGISTRY:-spharx}/agentrt-<component>:${AGENTRT_VERSION:-0.1.21}`；
 仓库与版本标签均可通过环境变量配置。
 
 | 镜像 | Dockerfile | 构建目标 | 容器端口 | 用途 |

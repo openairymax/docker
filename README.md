@@ -123,7 +123,7 @@ docker/
 ### Images & Build Targets
 
 Images follow the naming scheme
-`${DOCKER_REGISTRY:-spharx}/agentrt-<component>:${AGENTRT_VERSION:-0.1.1}`;
+`${DOCKER_REGISTRY:-spharx}/agentrt-<component>:${AGENTRT_VERSION:-0.1.21}`;
 both the registry and the version tag are configurable via environment.
 
 | Image | Dockerfile | Targets | Container ports | Purpose |

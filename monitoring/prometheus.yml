@@ -20,13 +20,13 @@ scrape_configs:
   - job_name: "monit_d"
     metrics_path: "/metrics"
     static_configs:
-      - targets: ["monit_d:9091"]
+      - targets: ["monit_d:${AIRY_EP_MONIT_METRICS:-9091}"]
         labels:
           service: "monit"
 
   - job_name: "prometheus"
     metrics_path: "/metrics"
     static_configs:
-      - targets: ["localhost:9090"]
+      - targets: ["localhost:${AIRY_EP_PROMETHEUS_PORT:-9090}"]
         labels:
           service: "prometheus"
