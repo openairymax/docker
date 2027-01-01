@@ -134,12 +134,14 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY --from=builder /usr/local/bin/ /app/bin/
 COPY --from=builder /usr/local/lib/ /app/lib/
 
-# 复制 Supervisor 配置并设置权限（context 为伞仓根 airymaxhub/）
-COPY sdk/docker/config/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+# 复制 Supervisor 片段与运行期必需的 daemon 配置（context 为 agent-workload 根）
+COPY sdk/docker/config/supervisor/ /etc/supervisor/
+COPY sdk/docker/config/gateway.yaml /app/config/gateway.yaml
+COPY ecosystem/manager/model/model.yaml /app/config/model.yaml
 RUN mkdir -p /app/bin /app/lib /app/supervisor/conf.d \
-    && chown -R agentrt:agentrt /app/bin /app/lib /app/supervisor /etc/supervisor \
+    && chown -R agentrt:agentrt /app/bin /app/lib /app/supervisor /etc/supervisor /app/config \
     && find /app/bin -type f -exec chmod 550 {} \; \
-    && chmod 640 /etc/supervisor/supervisord.conf
+    && chmod 640 /etc/supervisor/supervisord.conf /app/config/gateway.yaml /app/config/model.yaml
 
 USER agentrt
 WORKDIR /app

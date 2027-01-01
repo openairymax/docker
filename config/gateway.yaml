@@ -49,7 +49,7 @@ gateway:
       max_connections: 1000
 
     stdio:
-      enabled: true
+      enabled: false
       batch_mode: false
       input_buffer_size_kb: 64
       output_buffer_size_kb: 256

@@ -151,11 +151,12 @@ RUN userdel -r ubuntu 2>/dev/null || true \
 COPY --from=builder /usr/local/bin/ /app/bin/
 COPY --from=builder /usr/local/lib/ /app/lib/
 
-# 复制生产环境配置模板（只读挂载点，context 为伞仓根）
+# 复制生产环境配置模板与模型配置（context 为 agent-workload 根）
 COPY sdk/docker/config/ /app/config/
+COPY ecosystem/manager/model/model.yaml /app/config/model.yaml
 
-# 复制 Supervisor 配置（Daemon 全家桶生命周期管理）
-COPY sdk/docker/config/supervisor/supervisord.conf /etc/supervisor/supervisord.conf
+# 复制 Supervisor 片段（Daemon 全家桶生命周期管理）
+COPY sdk/docker/config/supervisor/ /etc/supervisor/
 
 # 设置正确的文件权限
 RUN chown -R agentrt:agentrt /app/bin /app/lib /app/config /etc/supervisor \
