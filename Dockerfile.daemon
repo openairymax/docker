@@ -136,7 +136,8 @@ COPY --from=builder /usr/local/lib/ /app/lib/
 
 # 复制 Supervisor 片段与运行期必需的 daemon 配置（context 为 agent-workload 根）
 COPY sdk/docker/config/supervisor/ /etc/supervisor/
-COPY sdk/docker/config/gateway.yaml /app/config/gateway.yaml
+COPY sdk/docker/config/*.json /app/config/
+COPY sdk/docker/config/*.yaml /app/config/
 COPY ecosystem/manager/model/model.yaml /app/config/model.yaml
 RUN mkdir -p /app/bin /app/lib /app/supervisor/conf.d \
     && chown -R agentrt:agentrt /app/bin /app/lib /app/supervisor /etc/supervisor /app/config \
