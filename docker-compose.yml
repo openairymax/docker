@@ -12,7 +12,7 @@
 #   - 其余 14 个服务为 daemon 容器（a2a_d/agent_d/channel_d/cupolas_d/gateway/
 #     llm_d/market_d/maths_d/mem_d/monit_d/notify_d/sched_d/think_d/tool_d）；
 #     每个 daemon 容器内由 supervisord 统一拉起 daemon 进程；
-#     健康检查统一探测本容器内 gateway 的 /health 探针（SSoT 端口 2027），
+#     健康检查统一探测本容器内 gateway 的 /health 探针（SSoT 端口 AIRY_PORT_GATEWAY_HTTP），
 #     失败时兜底检测 supervisord 存活
 # =============================================================================
 
@@ -33,13 +33,13 @@ services:
     hostname: agentrt-kernel
     restart: unless-stopped
     ports:
-      - "${KERNEL_IPC_PORT:-2026}:2026"
+      - "${AIRY_PORT_KERNEL_IPC:-2026}:${AIRY_PORT_KERNEL_IPC:-2026}"
     volumes:
       - agentrt_data:/var/lib/agentrt
       - agentrt_logs:/var/log/agentrt
     environment:
       - AGENTRT_ENV=development
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     deploy:
       resources:
         limits:
@@ -73,9 +73,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -113,9 +113,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -151,9 +151,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -191,9 +191,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -229,9 +229,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -269,9 +269,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -309,9 +309,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -349,9 +349,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -389,9 +389,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -427,9 +427,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -465,9 +465,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -503,9 +503,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -541,9 +541,9 @@ services:
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -560,9 +560,9 @@ services:
       - agentrt-net
 
   # ===========================================================================
-  # 网关服务 (Gateway) — 对外 HTTP 2027 / WebSocket 2028
+  # 网关服务 (Gateway) — 对外 HTTP AIRY_PORT_GATEWAY_HTTP / WebSocket AIRY_PORT_GATEWAY_WS
   # （机制面监听口 SSoT：AIRY_PORT_GATEWAY_HTTP / AIRY_PORT_GATEWAY_WS；
-  #   host 侧默认值同样对齐 SSoT 2027/2028）
+  #   host 侧默认值同样对齐 SSoT AIRY_PORT_GATEWAY_HTTP/AIRY_PORT_GATEWAY_WS）
   # ===========================================================================
   gateway:
     build:
@@ -579,14 +579,14 @@ services:
       kernel:
         condition: service_healthy
     ports:
-      - "${GATEWAY_PORT:-2027}:2027"
-      - "${GATEWAY_WS_PORT:-2028}:2028"
+      - "${AIRY_PORT_GATEWAY_HTTP:-2027}:${AIRY_PORT_GATEWAY_HTTP:-2027}"
+      - "${AIRY_PORT_GATEWAY_WS:-2028}:${AIRY_PORT_GATEWAY_WS:-2028}"
     environment:
       - AGENTRT_ENV=development
       - AGENTRT_KERNEL_HOST=kernel
-      - AGENTRT_KERNEL_PORT=2026
+      - AGENTRT_KERNEL_PORT=${AIRY_PORT_KERNEL_IPC:-2026}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:2027/health > /dev/null 2>&1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP:-2027}/health > /dev/null 2>&1"]
       interval: 30s
       timeout: 10s
       retries: 3

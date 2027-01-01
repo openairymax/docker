@@ -298,8 +298,8 @@ docker exec agentrt-redis-dev sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli p
 
 ```bash
 # 检查端口占用
-sudo lsof -i :2027
-sudo netstat -tlnp | grep 2027
+sudo lsof -i :${AIRY_PORT_GATEWAY_HTTP}
+sudo netstat -tlnp | grep ${AIRY_PORT_GATEWAY_HTTP}
 
 # 修改端口
 vim .env  # 修改 GATEWAY_PORT 等配置

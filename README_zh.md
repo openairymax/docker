@@ -71,7 +71,7 @@ docker/
 ├── .env.production.example    # 生产环境模板
 │
 ├── config/                    # 运行时配置（烧入镜像）
-│   ├── gateway.yaml           #   网关：bind 0.0.0.0:2027、HTTP/WS/stdio、CORS
+│   ├── gateway.yaml           #   网关：bind 0.0.0.0:${AIRY_PORT_GATEWAY_HTTP}（SSoT 2027）、HTTP/WS/stdio、CORS
 │   ├── seccomp-profile.json   #   seccomp 系统调用白名单（kernel 容器）
 │   ├── supervisor/
 │   │   └── supervisord.conf   #   supervisord 主配置
@@ -121,15 +121,14 @@ docker/
 
 | 镜像 | Dockerfile | 构建目标 | 容器端口 | 用途 |
 |------|-----------|---------|----------|------|
-| `agentrt-kernel` | `Dockerfile.kernel` | `builder`、`runtime`、`debug` | `2026/tcp`（IPC API）· `9090/tcp`（指标） | 微内核核心——IPC、内存、任务、时间 |
-| `agentrt-<name>_d` / `agentrt-gateway` | `Dockerfile.daemon` | `builder`、`runtime`、`gateway`、`debug` | `2027/tcp` · `2028/tcp`（EXPOSE） | 十四个 supervisord 托管的守护进程；`gateway` 目标承载三协议网关（HTTP / WebSocket / stdio，见 `config/gateway.yaml`） |
+| `agentrt-kernel` | `Dockerfile.kernel` | `builder`、`runtime`、`debug` | `${AIRY_PORT_KERNEL_IPC}/tcp`（IPC API）· `${AIRY_EP_METRICS_PORT}/tcp`（指标） | 微内核核心——IPC、内存、任务、时间 |
+| `agentrt-<name>_d` / `agentrt-gateway` | `Dockerfile.daemon` | `builder`、`runtime`、`gateway`、`debug` | `${AIRY_PORT_GATEWAY_HTTP}/tcp` · `${AIRY_PORT_GATEWAY_WS}/tcp`（EXPOSE） | 十四个 supervisord 托管的守护进程；`gateway` 目标承载三协议网关（HTTP / WebSocket / stdio，见 `config/gateway.yaml`） |
 | `agentrt-openlab` | `Dockerfile.openlab` | `backend-builder`、`production`、`development` | `8000/tcp`（API）· `443/tcp`（Web，production）· `5173/tcp`（开发服务器，development） | OpenLab 交互平台——Python 后端 + Nginx 静态 |
 | `agentrt-desktop` | `Dockerfile.desktop` | `builder`、`production` | `80/tcp` | 桌面客户端静态 Web 构建，由 Nginx 提供 |
 
-> 说明：容器侧机制面监听口统一取 SSoT 私有带（自 `2026` 起的登记坐标）——
-> 网关容器监听 `2027`（HTTP）/ `2028`（WS），守护进程经内核 IPC 互通、不单独发布；
-> 对外由 `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` 映射到宿主机
-> （默认回退 `2027` / `2028`，对齐 SSoT）。
+> 说明：容器侧机制面监听口统一取 SSoT 私有带（自 `AIRY_PORT_BAND_MIN` 起的登记坐标）——
+> 网关容器监听 `AIRY_PORT_GATEWAY_HTTP`（HTTP）/ `AIRY_PORT_GATEWAY_WS`（WS），
+> 守护进程经 `AIRY_PORT_KERNEL_IPC` 互通、不单独发布；对外由同一组 SSoT 变量映射到宿主机。
 
 ### Compose 编排的服务
 
@@ -163,16 +162,16 @@ docker/
 
 | 容器端口 | 服务 | 宿主机发布 | 用途 |
 |----------|------|------------|------|
-| 2027 / 2028 | 网关 API（HTTP / WebSocket） | `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}`——默认回退 `2027` / `2028` | 统一外部 API 入口 |
-| 2026 | 内核 IPC API | `${KERNEL_IPC_PORT}`——默认回退 `2026`；生产不发布 | 系统调用 API（面向网关） |
+| `AIRY_PORT_GATEWAY_HTTP` / `AIRY_PORT_GATEWAY_WS` | 网关 API（HTTP / WebSocket） | 同一组 SSoT 变量（默认 2027 / 2028） | 统一外部 API 入口 |
+| `AIRY_PORT_KERNEL_IPC` | 内核 IPC API | 同一 SSoT 变量（默认 2026）；生产不发布 | 系统调用 API（面向网关） |
 | 2032–2047 | 守护进程（supervisord，SSoT 私有带） | 不发布 | 经内核 IPC 互通，不对外监听 |
-| 9090 | 内核指标 | 不发布，网络内抓取 | Prometheus `/metrics` |
+| `AIRY_EP_METRICS_PORT` | 内核指标 | 不发布，网络内抓取 | Prometheus `/metrics` |
 | 8000 | OpenLab API | `${OPENLAB_API_PORT:-8000}` | OpenLab 后端 |
 | 443 / 5173 | OpenLab Web（production / development） | `${OPENLAB_WEB_PORT:-443}` | OpenLab 前端 |
-| 80 | 桌面 Web（Nginx） | `${DESKTOP_PORT:-8080}`（生产） | 桌面客户端静态站点 |
+| 80 | 桌面 Web（Nginx） | `${AIRY_EP_DESKTOP_PORT:-8080}`（生产） | 桌面客户端静态站点 |
 | 5432 | PostgreSQL | 不发布 | 关系存储 |
 | 6379 | Redis | 不发布 | 缓存、会话、限流 |
-| 9090 | Prometheus | `127.0.0.1:${PROMETHEUS_PORT:-9091}`（生产） | 监控 UI / API，仅本地回环 |
+| `AIRY_EP_PROMETHEUS_PORT`（默认 9090） | Prometheus | `127.0.0.1:${PROMETHEUS_PORT:-9091}`（生产） | 监控 UI / API，仅本地回环 |
 | 3000 | Grafana | `${GRAFANA_PORT:-3000}`（生产） | 仪表盘 |
 
 ### 技术栈
@@ -298,9 +297,8 @@ docker compose -f docker-compose.yml --env-file .env up -d
 # 预期输出：Overall Status: HEALTHY
 ```
 
-使用随附的 `.env.example` 时，网关 API 发布于 `localhost:2027`
-（`GATEWAY_PORT`），内核 IPC API 发布于 `localhost:2026`
-（`KERNEL_IPC_PORT`）。
+使用随附的 `.env.example` 时，网关 API 发布于 `localhost:${AIRY_PORT_GATEWAY_HTTP}`，
+内核 IPC API 发布于 `localhost:${AIRY_PORT_KERNEL_IPC}`（均为 SSoT 变量）。
 
 替代启动方式：
 
@@ -347,11 +345,11 @@ docker compose -f docker-compose.prod.yml \
 ### 验证
 
 ```bash
-# 网关健康（宿主端口 = ${GATEWAY_PORT}；使用随附模板时为 2027）
-curl -fsS http://localhost:2027/health
+# 网关健康（宿主端口 = ${AIRY_PORT_GATEWAY_HTTP}；使用随附模板时为 2027）
+curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP}/health
 
 # 内核 IPC（仅开发——预发布/生产不发布）
-curl -fsS http://localhost:2026/health
+curl -fsS http://localhost:${AIRY_PORT_KERNEL_IPC}/health
 
 # 数据库
 docker compose -f docker-compose.prod.yml exec postgres pg_isready -U agentrt

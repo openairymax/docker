@@ -78,7 +78,7 @@ docker/
 ├── .env.production.example    # Production env template
 │
 ├── config/                    # Runtime configuration (baked into images)
-│   ├── gateway.yaml           #   Gateway: bind 0.0.0.0:2027, HTTP/WS/stdio, CORS
+│   ├── gateway.yaml           #   Gateway: bind 0.0.0.0:${AIRY_PORT_GATEWAY_HTTP}（SSoT 2027）, HTTP/WS/stdio, CORS
 │   ├── seccomp-profile.json   #   seccomp syscall whitelist (kernel container)
 │   ├── supervisor/
 │   │   └── supervisord.conf   #   supervisord main configuration
@@ -128,17 +128,16 @@ both the registry and the version tag are configurable via environment.
 
 | Image | Dockerfile | Targets | Container ports | Purpose |
 |-------|-----------|---------|-----------------|---------|
-| `agentrt-kernel` | `Dockerfile.kernel` | `builder`, `runtime`, `debug` | `2026/tcp` (IPC API) · `9090/tcp` (metrics) | Microkernel core — IPC, memory, task, time |
-| `agentrt-<name>_d` / `agentrt-gateway` | `Dockerfile.daemon` | `builder`, `runtime`, `gateway`, `debug` | `2027/tcp` · `2028/tcp` (EXPOSE) | The fourteen supervisor-managed daemons; the `gateway` target serves the three-protocol gateway (HTTP / WebSocket / stdio, see `config/gateway.yaml`) |
+| `agentrt-kernel` | `Dockerfile.kernel` | `builder`, `runtime`, `debug` | `${AIRY_PORT_KERNEL_IPC}/tcp` (IPC API) · `${AIRY_EP_METRICS_PORT}/tcp` (metrics) | Microkernel core — IPC, memory, task, time |
+| `agentrt-<name>_d` / `agentrt-gateway` | `Dockerfile.daemon` | `builder`, `runtime`, `gateway`, `debug` | `${AIRY_PORT_GATEWAY_HTTP}/tcp` · `${AIRY_PORT_GATEWAY_WS}/tcp` (EXPOSE) | The fourteen supervisor-managed daemons; the `gateway` target serves the three-protocol gateway (HTTP / WebSocket / stdio, see `config/gateway.yaml`) |
 | `agentrt-openlab` | `Dockerfile.openlab` | `backend-builder`, `production`, `development` | `8000/tcp` (API) · `443/tcp` (web, production) · `5173/tcp` (dev server, development) | OpenLab interactive platform — Python backend + Nginx static |
 | `agentrt-desktop` | `Dockerfile.desktop` | `builder`, `production` | `80/tcp` | Static web build of the desktop client served by Nginx |
 
 > Note: container-side mechanism listen ports all come from the SSoT private
-> band (registered coordinates starting at `2026`) — the gateway container
-> listens on `2027` (HTTP) / `2028` (WS), while daemons talk over kernel IPC
-> and expose nothing directly. Host-side access is mapped via
-> `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` (default fallback `2027` / `2028`,
-> aligned with the SSoT).
+> band (registered coordinates starting at `AIRY_PORT_BAND_MIN`) — the gateway
+> container listens on `AIRY_PORT_GATEWAY_HTTP` (HTTP) / `AIRY_PORT_GATEWAY_WS`
+> (WS), while daemons talk over `AIRY_PORT_KERNEL_IPC` and expose nothing
+> directly. Host-side access is mapped via the same SSoT variables.
 
 ### Compose-orchestrated Services
 
@@ -174,16 +173,16 @@ manifests adapt to dev and hardened deployments:
 
 | Container port | Service | Host publishing | Use |
 |----------------|---------|-----------------|-----|
-| 2027 / 2028 | Gateway API (HTTP / WebSocket) | `${GATEWAY_PORT}` / `${GATEWAY_WS_PORT}` — default fallback `2027` / `2028` | Unified external API entry |
-| 2026 | Kernel IPC API | `${KERNEL_IPC_PORT}` — default fallback `2026`; not published in prod | Syscall API (gateway-facing) |
+| `AIRY_PORT_GATEWAY_HTTP` / `AIRY_PORT_GATEWAY_WS` | Gateway API (HTTP / WebSocket) | same SSoT variables (defaults 2027 / 2028) | Unified external API entry |
+| `AIRY_PORT_KERNEL_IPC` | Kernel IPC API | same SSoT variable (default 2026); not published in prod | Syscall API (gateway-facing) |
 | 2032–2047 | Daemon processes (supervisord, SSoT private band) | Not published | Talk over kernel IPC; nothing listens externally |
-| 9090 | Kernel metrics | Not published; scraped in-network | Prometheus `/metrics` |
+| `AIRY_EP_METRICS_PORT` | Kernel metrics | Not published; scraped in-network | Prometheus `/metrics` |
 | 8000 | OpenLab API | `${OPENLAB_API_PORT:-8000}` | OpenLab backend |
 | 443 / 5173 | OpenLab web (production / development) | `${OPENLAB_WEB_PORT:-443}` | OpenLab frontend |
-| 80 | Desktop web (Nginx) | `${DESKTOP_PORT:-8080}` (prod) | Desktop client static site |
+| 80 | Desktop web (Nginx) | `${AIRY_EP_DESKTOP_PORT:-8080}` (prod) | Desktop client static site |
 | 5432 | PostgreSQL | Not published | Relational store |
 | 6379 | Redis | Not published | Cache, sessions, rate limiting |
-| 9090 | Prometheus | `127.0.0.1:${PROMETHEUS_PORT:-9091}` (prod) | Monitoring UI / API, loopback only |
+| `AIRY_EP_PROMETHEUS_PORT` (default 9090) | Prometheus | `127.0.0.1:${PROMETHEUS_PORT:-9091}` (prod) | Monitoring UI / API, loopback only |
 | 3000 | Grafana | `${GRAFANA_PORT:-3000}` (prod) | Dashboards |
 
 ### Tech Stack
@@ -320,8 +319,8 @@ docker compose -f docker-compose.yml --env-file .env up -d
 ```
 
 With the shipped `.env.example`, the gateway API is published at
-`localhost:2027` (`GATEWAY_PORT`) and the kernel IPC API at `localhost:2026`
-(`KERNEL_IPC_PORT`).
+`localhost:${AIRY_PORT_GATEWAY_HTTP}` and the kernel IPC API at
+`localhost:${AIRY_PORT_KERNEL_IPC}` (SSoT variables).
 
 Alternative launcher:
 
@@ -369,11 +368,11 @@ docker compose -f docker-compose.prod.yml \
 ### Verification
 
 ```bash
-# Gateway health (host port = ${GATEWAY_PORT}; 2027 with the shipped templates)
-curl -fsS http://localhost:2027/health
+# Gateway health (host port = ${AIRY_PORT_GATEWAY_HTTP}; 2027 with the shipped templates)
+curl -fsS http://localhost:${AIRY_PORT_GATEWAY_HTTP}/health
 
 # Kernel IPC (dev only — not published in staging/production)
-curl -fsS http://localhost:2026/health
+curl -fsS http://localhost:${AIRY_PORT_KERNEL_IPC}/health
 
 # Database
 docker compose -f docker-compose.prod.yml exec postgres pg_isready -U agentrt

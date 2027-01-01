@@ -5,7 +5,7 @@ datasources:
   - name: 'Prometheus'
     type: 'prometheus'
     access: 'proxy'
-    url: 'http://prometheus:9090'
+    url: 'http://prometheus:${AIRY_EP_PROMETHEUS_PORT:-9090}'
     isDefault: true
     jsonData:
       timeInterval: '15s'
