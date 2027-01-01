@@ -354,10 +354,6 @@ generate_manifest() {
     # 计算总大小
     BACKUP_SIZE=$(du -sb "$BACKUP_DIR" | cut -f1)
     
-    # 生成 SHA256 校验和（用于完整性验证）
-    local checksums_file="$BACKUP_DIR/manifest/checksums.sha256"
-    (cd "$BACKUP_DIR" && find . -type f ! -path './manifest/*' -exec sha256sum {} \;) > "$checksums_file" 2>/dev/null || true
-    
     cat > "$manifest_file" <<EOF
 {
     "version": "${AGENTRT_VERSION:-0.1.21}",
@@ -382,6 +378,13 @@ generate_manifest() {
     "checksum_file": "checksums.sha256"
 }
 EOF
+
+    # 生成 SHA256 校验和（覆盖全部备份数据与 manifest，排除校验文件自身）
+    local checksums_file="$BACKUP_DIR/manifest/checksums.sha256"
+    if ! (cd "$BACKUP_DIR" && find . -type f ! -path './manifest/checksums.sha256' -exec sha256sum {} \;) > "$checksums_file"; then
+        log_error "Failed to generate checksum manifest"
+        return 1
+    fi
 
     log_success "Manifest generated: $manifest_file"
 }
@@ -449,18 +452,42 @@ restore_postgresql() {
     fi
     
     # 复制备份文件到容器
-    docker cp "$sql_file" "${pg_container}:/tmp/restore.sql.gz"
-    
-    # 执行恢复（先清空 public schema 再导入导出的 plain SQL）
-    docker exec "$pg_container" sh -c '
-        set -e
-        psql -v ON_ERROR_STOP=1 -U agentrt -d agentrt -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-        gunzip -c /tmp/restore.sql.gz | psql -v ON_ERROR_STOP=1 -U agentrt -d agentrt
-        rm -f /tmp/restore.sql.gz
-    ' 2>/dev/null || {
-        log_error "PostgreSQL restore failed"
+    docker cp "$sql_file" "${pg_container}:/tmp/restore.sql.gz" || {
+        log_error "Failed to copy PostgreSQL backup into container"
         return 1
     }
+    
+    # 先导入临时库，校验通过后再切换数据库，避免失败时清空现有数据
+    local staging="agentrt_restore_$$"
+    local old_db="agentrt_old_$$"
+    if ! docker exec -i -e RESTORE_STAGING="$staging" -e RESTORE_OLD="$old_db" "$pg_container" sh -eu <<'EOS' >/dev/null
+has_db() {
+    psql -U agentrt -d postgres -qAt -c "SELECT 1 FROM pg_database WHERE datname='$1'" | grep -q 1
+}
+cleanup() {
+    rm -f /tmp/restore.sql.gz
+    if ! has_db agentrt && has_db "$RESTORE_OLD"; then
+        psql -U agentrt -d postgres -qAt -c "ALTER DATABASE \"$RESTORE_OLD\" RENAME TO agentrt" >/dev/null 2>&1 || true
+    fi
+    if has_db "$RESTORE_STAGING"; then
+        psql -U agentrt -d postgres -qAt -c "DROP DATABASE IF EXISTS \"$RESTORE_STAGING\"" >/dev/null 2>&1 || true
+    fi
+}
+trap cleanup EXIT
+createdb -U agentrt "$RESTORE_STAGING"
+gunzip -c /tmp/restore.sql.gz | psql -v ON_ERROR_STOP=1 -U agentrt -d "$RESTORE_STAGING" >/dev/null
+psql -U agentrt -d postgres -v ON_ERROR_STOP=1 -qAt <<SQL
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('agentrt', '$RESTORE_STAGING') AND pid <> pg_backend_pid();
+ALTER DATABASE agentrt RENAME TO "$RESTORE_OLD";
+ALTER DATABASE "$RESTORE_STAGING" RENAME TO agentrt;
+SQL
+psql -U agentrt -d postgres -qAt -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='$RESTORE_OLD' AND pid <> pg_backend_pid();" >/dev/null 2>&1 || true
+psql -U agentrt -d postgres -qAt -c "DROP DATABASE IF EXISTS \"$RESTORE_OLD\";" >/dev/null
+EOS
+    then
+        log_error "PostgreSQL restore failed; existing database kept"
+        return 1
+    fi
     
     log_success "PostgreSQL database restored successfully"
     return 0
@@ -533,23 +560,49 @@ restore_heapstore() {
         # 获取卷挂载点
         local volume_path
         volume_path=$(docker volume inspect "$full_volume_name" --format '{{.Mountpoint}}' 2>/dev/null) || {
-            log_warning "Volume $full_volume_name not found, skipping"
-            continue
+            log_error "Volume $full_volume_name not found"
+            return 1
+        }
+        [[ -n "$volume_path" && -d "$volume_path" ]] || {
+            log_error "Volume path missing for $full_volume_name"
+            return 1
         }
         
-        # 清空目标目录并解压备份
-        sudo rm -rf "${volume_path:?}"/*
-        tar -xzf "$archive" -C "$volume_path" 2>/dev/null || {
-            log_warning "Failed to restore volume: $full_volume_name"
-            continue
+        # 在临时卷目录中完整解压并修复权限，成功后再切换
+        local parent staging old_path
+        parent=$(dirname "$volume_path")
+        staging=$(sudo mktemp -d "${parent}/.agentrt_restore.XXXXXX") || {
+            log_error "Failed to create staging directory for $full_volume_name"
+            return 1
         }
+        if ! sudo tar -xzf "$archive" -C "$staging"; then
+            sudo rm -rf "$staging"
+            log_error "Failed to extract volume archive: $full_volume_name"
+            return 1
+        fi
+        sudo chown -R 1000:1000 "$staging" 2>/dev/null || true
+        sudo chmod -R 750 "$staging" 2>/dev/null || true
         
-        # 修复权限
-        sudo chown -R 1000:1000 "$volume_path" 2>/dev/null || true
-        sudo chmod -R 750 "$volume_path" 2>/dev/null || true
+        old_path="${volume_path}.restore-old.$$"
+        if ! sudo mv "$volume_path" "$old_path"; then
+            sudo rm -rf "$staging"
+            log_error "Failed to move old volume aside: $full_volume_name"
+            return 1
+        fi
+        if ! sudo mv "$staging" "$volume_path"; then
+            sudo mv "$old_path" "$volume_path" 2>/dev/null || true
+            sudo rm -rf "$staging"
+            log_error "Failed to switch restored volume: $full_volume_name"
+            return 1
+        fi
+        if ! sudo rm -rf "$old_path"; then
+            log_error "Failed to remove old volume backup: $full_volume_name"
+            return 1
+        fi
         
         log_success "Volume $full_volume_name restored from: $(basename "$archive")"
     done <<< "$archives"
+    return 0
 }
 
 # -----------------------------------------------------------------------------
@@ -664,7 +717,7 @@ verify_backup() {
     
     if [[ -n "$checksums" ]]; then
         local checksum_dir
-        checksum_dir=$(cd "$(dirname "$checksums")/../.." && pwd)
+        checksum_dir=$(cd "$(dirname "$(dirname "$checksums")")" && pwd)
         
         if (cd "$checksum_dir" && sha256sum -c "$checksums" >/dev/null 2>&1); then
             log_success "SHA256 checksum verification passed ✓"
@@ -673,6 +726,10 @@ verify_backup() {
             return 1
         fi
     else
+        if [[ -n "$manifest" ]]; then
+            log_error "Checksum file missing from backup archive"
+            return 1
+        fi
         log_warning "No checksum file found, skipping integrity check"
     fi
     
@@ -692,6 +749,17 @@ verify_backup() {
 # -----------------------------------------------------------------------------
 # 主执行流程
 # -----------------------------------------------------------------------------
+run_restore_steps() {
+    local step
+    for step in "$@"; do
+        if ! "$step"; then
+            log_error "Restore aborted: $step failed"
+            return 1
+        fi
+    done
+    return 0
+}
+
 main() {
     # 检查依赖工具
     check_command docker
@@ -740,16 +808,18 @@ main() {
             log_info "Starting restore process from: $BACKUP_FILE"
             
             local plain_backup="$BACKUP_FILE"
+            local temp_plain=""
             if [[ "$plain_backup" == *.gpg ]]; then
                 check_command gpg
                 if [[ -z "${AGENTRT_GPG_KEY:-}" ]]; then
                     log_error "AGENTRT_GPG_KEY is required to restore encrypted backup"
                     exit 2
                 fi
-                plain_backup=$(mktemp "${TMPDIR:-/tmp}/agentrt_restore_XXXXXX.tar.gz")
+                temp_plain=$(mktemp "${TMPDIR:-/tmp}/agentrt_restore_XXXXXX.tar.gz")
+                plain_backup="$temp_plain"
                 if ! gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
                     --output "$plain_backup" --decrypt "$BACKUP_FILE" 3<<< "${AGENTRT_GPG_KEY}"; then
-                    rm -f "$plain_backup"
+                    rm -f "$temp_plain"
                     log_error "Failed to decrypt backup archive"
                     exit 2
                 fi
@@ -757,14 +827,18 @@ main() {
 
             # 验证备份文件
             if ! verify_backup "$plain_backup"; then
-                [[ "$plain_backup" != "$BACKUP_FILE" ]] && rm -f "$plain_backup"
+                [[ -n "$temp_plain" ]] && rm -f "$temp_plain"
                 log_error "Backup verification failed, aborting restore"
                 exit 2
             fi
             
             # 提取备份到临时目录
             RESTORE_DIR=$(mktemp -d)
-            trap 'rm -rf "$RESTORE_DIR" ${plain_backup:+"$plain_backup"}' RETURN
+            if [[ -n "$temp_plain" ]]; then
+                trap 'rm -rf "${RESTORE_DIR:-}" "$temp_plain"' EXIT
+            else
+                trap 'rm -rf "${RESTORE_DIR:-}"' EXIT
+            fi
             
             tar -xzf "$plain_backup" -C "$RESTORE_DIR"
             
@@ -773,16 +847,13 @@ main() {
             
             case "$BACKUP_TARGET" in
                 all)
-                    restore_postgresql || true
-                    restore_redis || true
-                    restore_heapstore || true
+                    run_restore_steps restore_postgresql restore_redis restore_heapstore || exit 1
                     ;;
                 db-only)
-                    restore_postgresql || true
-                    restore_redis || true
+                    run_restore_steps restore_postgresql restore_redis || exit 1
                     ;;
                 data-only)
-                    restore_heapstore || true
+                    run_restore_steps restore_heapstore || exit 1
                     ;;
             esac
             
